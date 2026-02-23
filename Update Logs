@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Normal House All Games Update Logs</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; font-family:'Roboto', sans-serif; }
+  body {
+    background: linear-gradient(to bottom, #0b1a2b, #000814);
+    color:white;
+    min-height:100vh;
+    display:flex;
+    transition: margin-left 0.4s ease;
+  }
+
+  /* --- SIDEBAR --- */
+  #side-menu {
+    position:fixed;
+    left:-250px; top:0;
+    width:250px; height:100%;
+    background:rgba(13,27,42,0.95);
+    border-right:2px solid #ff7f50;
+    padding:50px 20px;
+    display:flex; flex-direction:column; gap:20px;
+    transition: left 0.4s ease;
+    z-index:1000;
+  }
+  #side-menu.active { left:0; }
+
+  #menu-toggle {
+    position:fixed;
+    top:20px; left:20px;
+    width:30px; height:22px;
+    cursor:pointer;
+    z-index:1100;
+    display:flex; flex-direction:column; justify-content:space-between;
+  }
+  #menu-toggle span {
+    height:4px; width:100%;
+    background:#ff7f50;
+    border-radius:2px;
+    transition: all 0.4s ease;
+  }
+  #menu-toggle.active span:nth-child(1) { transform: rotate(45deg) translate(5px,5px); }
+  #menu-toggle.active span:nth-child(2) { opacity:0; }
+  #menu-toggle.active span:nth-child(3) { transform: rotate(-45deg) translate(6px,-6px); }
+
+  /* --- MENU SECTIONS --- */
+  .menu-section { display:flex; flex-direction:column; gap:10px; }
+  .menu-section-title {
+    font-weight:bold; font-size:1.2rem;
+    cursor:pointer; color:#ff7f50;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .menu-buttons, .dev-list { display:none; flex-direction:column; gap:10px; margin-top:5px; }
+  .menu-buttons button, .follow-btn {
+    padding:8px 12px;
+    border:none; border-radius:6px;
+    cursor:pointer; font-weight:bold; color:white;
+    transition: transform 0.2s, box-shadow 0.3s;
+    font-size:0.9rem;
+  }
+  .menu-buttons button:hover, .follow-btn:hover { transform: scale(1.05); box-shadow:0 0 10px #ff7f50,0 0 15px #4d9bff; }
+  .menu-buttons button { background:#4d9bff; }
+  .follow-btn { background:#1e90ff; display:flex; align-items:center; justify-content:center; gap:5px; }
+
+  .dev-item { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .dev-info { display:flex; align-items:center; gap:10px; }
+  .dev-info img { width:40px; height:40px; border-radius:50%; }
+
+  /* --- MAIN CONTENT --- */
+  #main-content {
+    flex:1;
+    margin-left:0;
+    padding:30px 20px;
+    transition: margin-left 0.4s ease;
+  }
+
+  h1 { font-size:2.5rem; text-align:center; margin-bottom:5px; text-shadow: 0 0 10px #ff7f50; }
+  h2 { font-size:1.2rem; color:#ccc; text-align:center; margin-bottom:30px; text-shadow: 0 0 6px #4d9bff; }
+
+  #search-bar {
+    width:90%; max-width:500px;
+    padding:10px 15px;
+    border-radius:8px;
+    border:2px solid #ff7f50;
+    margin-bottom:30px;
+    background:#0d1b2a; color:white; font-size:1rem;
+    box-shadow: 0 0 8px #ff7f50;
+    transition: box-shadow 0.3s ease;
+  }
+  #search-bar:focus { box-shadow: 0 0 20px #ff7f50; outline:none; }
+
+  #update-log { width:100%; max-width:800px; display:flex; flex-direction:column; gap:20px; position:relative; margin:auto; }
+  #update-log::before {
+    content:''; position:absolute; left:20px; top:0; bottom:0; width:4px; background: linear-gradient(to bottom, #ff7f50, #4d9bff); border-radius:2px;
+  }
+
+  .log-entry {
+    background:rgba(13,27,42,0.85);
+    border:2px solid #ff7f50;
+    border-radius:12px;
+    padding:15px 20px 15px 50px;
+    position:relative;
+    cursor:pointer;
+    overflow:hidden;
+    transform:translateX(-120px);
+    opacity:0;
+    transition: transform 0.6s ease, opacity 0.6s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+  .log-entry.visible { transform:translateX(0); opacity:1; }
+  .log-entry:hover { box-shadow:0 0 25px #ff7f50, 0 0 40px #4d9bff; border-color:#4d9bff; }
+  .log-entry::before {
+    content:''; position:absolute; left:-8px; top:20px; width:16px; height:16px;
+    background: linear-gradient(to bottom, #ff7f50, #4d9bff); border-radius:50%; border:2px solid white;
+  }
+  .log-date { font-weight:bold; margin-bottom:5px; }
+  .log-text { line-height:1.5; max-height:60px; overflow:hidden; transition:max-height 0.3s ease; }
+  .log-entry.expanded .log-text { max-height:500px; }
+  .type-bug { border-color:#ff4d4d; }
+  .type-feature { border-color:#4dff4d; }
+  .type-event { border-color:#4d9bff; }
+
+  #contact-devs-btn {
+    margin-top:30px; padding:12px 25px;
+    background:linear-gradient(45deg,#ff7f50,#4d9bff);
+    border:none; border-radius:8px;
+    font-weight:bold; cursor:pointer; color:#0d1b2a;
+    font-size:1.1rem;
+    transition: transform 0.2s, box-shadow 0.3s;
+  }
+  #contact-devs-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px #ff7f50, 0 0 30px #4d9bff;
+  }
+
+  /* --- MOBILE RESPONSIVE --- */
+  @media(max-width:768px){
+    #side-menu { width:200px; padding:40px 15px; }
+    #main-content { padding:20px 15px; }
+    .dev-info img { width:35px; height:35px; }
+    .menu-buttons button, .follow-btn { font-size:0.85rem; padding:6px 10px; }
+  }
+  @media(max-width:480px){
+    h1 { font-size:2rem; }
+    h2 { font-size:1rem; }
+    #search-bar { font-size:0.9rem; padding:8px 12px; }
+    .menu-buttons button, .follow-btn { font-size:0.8rem; padding:5px 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Hamburger -->
+<div id="menu-toggle">
+  <span></span>
+  <span></span>
+  <span></span>
+</div>
+
+<!-- Sidebar -->
+<div id="side-menu">
+  <div class="menu-section" id="games-section">
+    <div class="menu-section-title">Games ▼</div>
+    <div class="menu-buttons">
+      <button onclick="window.open('https://www.roblox.com/games/121250234569419/A-Normal-House','_blank')">A Normal House</button>
+      <button onclick="window.open('https://www.roblox.com/games/128987876985812/A-Normal-House-Revamped','_blank')">A Normal House Revamped</button>
+    </div>
+  </div>
+  <div class="menu-section" id="dev-section">
+    <div class="menu-section-title">Developers ▼</div>
+    <div class="dev-list">
+      <div class="dev-item">
+        <div class="dev-info">
+          <img src="https://www.roblox.com/headshot-thumbnail/image?userId=8761823430&width=50&height=50&format=png" alt="Erke">
+          <div><div>Erke</div><div>@DivineFormTsbg</div></div>
+        </div>
+        <button class="follow-btn" onclick="window.open('https://www.roblox.com/users/8761823430/profile','_blank')">Follow</button>
+      </div>
+      <div class="dev-item">
+        <div class="dev-info">
+          <img src="https://www.roblox.com/headshot-thumbnail/image?userId=9833641739&width=50&height=50&format=png" alt="AceyXDSturdy">
+          <div><div>AceyXDSturdy</div><div>@Aceyboi_Dev</div></div>
+        </div>
+        <button class="follow-btn" onclick="window.open('https://www.roblox.com/users/9833641739/profile','_blank')">Follow</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div id="main-content">
+  <h1>A Normal House Revamped</h1>
+  <h2>Update Logs</h2>
+  <input type="text" id="search-bar" placeholder="Search updates...">
+  <div id="update-log"></div>
+  <button id="contact-devs-btn" onclick="window.open('https://discord.gg/VEuYKRAJ','_blank')">Contact Devs?</button>
+</div>
+
+<script>
+// Logs
+let logs = [
+  { date:'Feb 23, 2026', text:'A Normal House Revamped Logs', type:'feature' },
+  { date:'Feb 23, 2026', text:'🎉 Added Loading Screen', type:'feature' },
+  { date:'Feb 16, 2026', text:'✨ Fixed minor bugs.', type:'bug' },
+  { date:'Feb 09, 2026', text:'🆕 Added weekly update log system.', type:'feature' },
+  { date:'Feb 05, 2026', text:'🎈 Special event added!', type:'event' },
+  { date:'Feb 23, 2026', text:'Added Back Rooms', type:'feature' },
+  { date:'Feb 16, 2026', text:'Deleted Third Floor.', type:'bug' },
+  { date:'Feb 09, 2026', text:'🆕 Added Rooms', type:'feature' },
+  { date:'Feb 05, 2026', text:'🎈 Special event added!', type:'event' }
+];
+
+const updateLogContainer = document.getElementById('update-log');
+function renderLogs(filter=''){
+  updateLogContainer.innerHTML='';
+  logs.filter(log => log.text.toLowerCase().includes(filter.toLowerCase()))
+      .forEach((log,index) => {
+        const entry = document.createElement('div');
+        entry.className=`log-entry type-${log.type}`;
+        entry.innerHTML = `<div class="log-date">${log.date}</div><div class="log-text">${log.text}</div>`;
+        entry.addEventListener('click', ()=>entry.classList.toggle('expanded'));
+        updateLogContainer.appendChild(entry);
+        setTimeout(()=>entry.classList.add('visible'), index*150);
+      });
+}
+document.getElementById('search-bar').addEventListener('input', e=>{ renderLogs(e.target.value); });
+renderLogs();
+
+// Sidebar toggle
+const menuToggle = document.getElementById('menu-toggle');
+const sideMenu = document.getElementById('side-menu');
+const mainContent = document.getElementById('main-content');
+menuToggle.addEventListener('click', ()=>{
+  menuToggle.classList.toggle('active');
+  sideMenu.classList.toggle('active');
+  if(window.innerWidth > 768){
+    mainContent.style.marginLeft = sideMenu.classList.contains('active') ? '250px' : '0';
+  }
+});
+
+// Section toggles
+document.querySelectorAll('.menu-section-title').forEach(title=>{
+  title.addEventListener('click', ()=>{
+    const section = title.nextElementSibling;
+    section.style.display = section.style.display === 'flex' ? 'none' : 'flex';
+  });
+});
+</script>
+</body>
+</html>
